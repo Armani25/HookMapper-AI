@@ -2,6 +2,7 @@
 import os
 import json
 
+import streamlit as st
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
@@ -9,8 +10,33 @@ from pydantic import ValidationError
 
 from schemas import MarketingEvent
 
-# Load environment variables
+# Load local environment variables
 load_dotenv()
+
+
+# ==========================================
+# API KEY CONFIGURATION
+# ==========================================
+
+def get_gemini_api_key():
+
+    # First check local environment variables
+    api_key = os.getenv("GEMINI_API_KEY")
+
+    # If unavailable, check Streamlit Cloud secrets
+    if not api_key:
+        try:
+            api_key = st.secrets["GEMINI_API_KEY"]
+        except Exception:
+            api_key = None
+
+    if not api_key:
+        raise ValueError(
+            "Gemini API key not found. "
+            "Please configure GEMINI_API_KEY."
+        )
+
+    return api_key
 
 
 # ==========================================
@@ -71,11 +97,8 @@ def map_shopify_order(data):
 
 def map_unfamiliar_payload(data):
 
-    # Check API key
-    api_key = os.getenv("GEMINI_API_KEY")
-
-    if not api_key:
-        raise ValueError("Gemini API key not found.")
+    # Get API key from local environment or Streamlit secrets
+    api_key = get_gemini_api_key()
 
     # Initialize Gemini client
     client = genai.Client(
